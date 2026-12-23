@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>My wardrobe</title>
+<meta name="claude:search" content="A personal wardrobe catalogue. Add photos of clothes, tag each with type, colour, occasion and fit, keep body measurements and skin tone, get outfit and shopping suggestions, and save a backup file. Maroon header with a rail of coloured shirts. Also called a digital closet.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Wardrobe">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#190f12);--ink:light-dark(#24151a,#f7ecee);--soft:light-dark(#f4ecee,#2a1a1f);
+ --mute:light-dark(#6d555c,#c3a9b0);--main:#7a1f35;--act:light-dark(#00707c,#5fd0da);--on:light-dark(#fff,#0c2326)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--main);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 0 0}
+h1{font-size:34px;line-height:1.05;margin:0 16px}h2{font-size:22px;margin:0 0 4px}header p{margin:4px 16px 14px}
+#rail{display:flex;border-top:5px solid #e9cfd5;padding:0 8px;height:104px;overflow:hidden}
+#rail svg{flex:1 1 34px;max-width:78px;height:98px;margin-right:-16px;overflow:visible}
+main{padding:18px 16px calc(96px + env(safe-area-inset-bottom));max-width:1000px;margin:auto}
+button,.btn,select,input{font:inherit;min-height:44px;border-radius:10px;border:1px solid var(--mute);background:var(--bg);color:var(--ink);padding:9px 12px}
+button,.btn{cursor:pointer;display:inline-block;font-weight:600}.go{background:var(--act);color:var(--on);border-color:var(--act)}
+:focus-visible,.btn:focus-within{outline:3px solid var(--act);outline-offset:2px}input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+input[type=color]{padding:4px;width:100%}label.f{display:block;font-size:14px;color:var(--mute)}.f input,.f select{display:block;width:100%;font-size:16px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.row>select,.row>input{flex:1 1 130px}
+.two{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin:14px 0}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:14px 10px}
+#grid button{padding:0;border:0;background:none;text-align:left;font-weight:400;font-size:14px;line-height:1.3}
+#grid img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;background:var(--soft);display:block;margin-bottom:5px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid var(--mute);vertical-align:-1px;margin-right:5px}
+nav{position:fixed;inset:auto 0 0;display:flex;background:var(--soft);padding:6px 10px calc(6px + env(safe-area-inset-bottom));gap:6px}
+nav button{flex:1;border:0;background:none}nav [aria-current=page]{background:var(--main);color:#fff}
+dialog{border:0;padding:16px;width:min(520px,100%);max-width:100%;max-height:94dvh;margin:auto auto 0;border-radius:18px 18px 0 0;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#0009}#big{width:100%;max-height:44dvh;object-fit:contain;background:var(--soft);border-radius:10px}
+.chip{border-radius:22px}.chip[aria-pressed=true]{background:var(--main);color:#fff;border-color:var(--main)}
+.hint{color:var(--mute);font-size:14px;margin:4px 0}#msg{position:fixed;inset:0 0 auto;z-index:2;background:var(--act);color:var(--on);padding:calc(10px + env(safe-area-inset-top)) 16px 10px}.outfit{background:var(--soft);border-radius:14px;padding:12px;margin:12px 0}.outfit ul,#buy ul{margin:8px 0;padding-left:20px}
+.outfit>div{display:flex;gap:8px}.outfit img{flex:1 1 0;width:0;aspect-ratio:3/4;object-fit:cover;border-radius:8px}#buy a{color:var(--act);display:inline-block;padding:10px 14px 10px 0}
+[hidden]{display:none!important}
+</style></head><body>
+<div id="msg" role="status" hidden></div>
+<header><h1>My wardrobe</h1><p id="count">Loading…</p><div id="rail" aria-hidden="true"></div></header>
+<main>
+<section id="p-clothes">
+ <div class="row"><label class="btn go">Add photos<input type="file" id="add" accept="image/*" multiple></label><button id="sort" hidden></button></div>
+ <div class="row"><select id="fType" aria-label="Type"></select><select id="fOcc" aria-label="Occasion"></select><input id="fText" type="search" placeholder="Search colour or note" aria-label="Search"></div>
+ <p id="empty" class="hint"></p><div id="grid"></div>
+</section>
+<section id="p-wear" hidden>
+ <h2>What to wear</h2><div class="row" id="wOcc"></div><p class="hint" id="wNote"></p><div id="fits"></div>
+ <h2>What to buy</h2><p class="hint">Only gaps that go with clothes you own. Keep this list for the next sale.</p><div id="buy"></div>
+</section>
+<section id="p-me" hidden>
+ <h2>About me</h2><p class="hint">Leave out anything you don't know. It saves as you type and stays on this phone.</p>
+ <div class="two" id="body"></div>
+ <p class="hint">Undertone check: in daylight, greenish wrist veins suggest warm, blue or purple suggest cool, a mix suggests neutral.</p>
+ <h2>Skin tone</h2><p class="hint">Take a selfie in daylight near a window, no filter, then tap your cheek. Only the colour is kept, not the selfie.</p>
+ <div class="row"><label class="btn">Choose selfie<input type="file" id="selfie" accept="image/*"></label><span class="btn" id="tone">Not set</span></div>
+ <div id="palette"></div>
+ <canvas id="face" hidden style="width:100%;max-width:420px;border-radius:10px;touch-action:manipulation"></canvas>
+</section>
+<section id="p-backup" hidden>
+ <h2>Backup</h2><p>Your clothes live only on this phone. Save a backup after every big update, and pick iCloud Drive when the phone asks where.</p>
+ <p class="hint" id="last"></p>
+ <div class="row"><button id="prep" class="go">1. Prepare backup</button><button id="save" class="go" hidden>2. Save the file</button>
+ <label class="btn">Restore from a file<input type="file" id="restore" accept=".txt,text/plain"></label></div>
+ <p class="hint">The file holds your photos and measurements and is not locked with a password. Restoring adds to what is here and replaces matching items.</p>
+</section></main>
+<nav><button data-p="clothes" aria-current="page">Clothes</button><button data-p="wear">Wear</button><button data-p="me">Me</button><button data-p="backup">Backup</button></nav>
+<dialog id="dlg" aria-label="Edit item"><img id="big" alt="">
+ <div class="row"><button id="flip" hidden></button><label class="btn">Add new-look photo<input type="file" id="fresh" accept="image/*"></label></div>
+ <div class="two"><label class="f">Type<select id="iType"></select></label><label class="f">Colour<input type="color" id="iCol"></label>
+ <label class="f">Fit today<select id="iFit"></select></label><label class="f">Pattern<select id="iPat"></select></label><label class="f">Note<input id="iNote" maxlength="80" placeholder="Brand, print, fabric"></label></div>
+ <div class="row" id="iOcc"></div>
+ <div class="row"><button id="next" class="go">Done</button><button id="del">Delete</button></div></dialog>
+<script>{
+const $ = id => document.getElementById(id), esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const TYPES = ['Shirt','T-shirt','Kurta','Trousers','Jeans','Veshti','Shorts','Blazer','Jacket','Shoes','Accessory','Other'];
+const OCC = ['Formal','Smart casual','Casual','Function','Travel','Gym','Home'], FIT = ['Fits well','Tight','Loose'], PAT = ['Plain','Large checks','Stripes','Print','Small checks'];
+const ME = [['height','Height (cm)'],['weight','Weight (kg)'],['neck','Neck (cm)'],['shoulder','Shoulder (cm)'],['chest','Chest (cm)'],['waist','Waist (cm)'],
+ ['hips','Hips (cm)'],['sleeve','Sleeve (cm)'],['inseam','Inside leg (cm)'],['shoe','Shoe size (UK)'],
+ ['hair','Hairstyle',['Short','Medium','Long','Curly','Buzz cut','Bald']],['beard','Beard',['Clean shaven','Stubble','Short beard','Full beard']],
+ ['under','Skin undertone',['Not sure','Warm','Neutral','Cool']],['depth','Skin depth',['From selfie','Light','Medium','Deep']],['eye','Eye colour',['Dark brown','Light brown','Other']],['like','Preferred fit',['Slim','Regular','Relaxed']]];
+const NAMES = {black:'#151515',white:'#f5f5f5',grey:'#8a8a8a',navy:'#1c2748',blue:'#2f62b5','light blue':'#a3c4e6',green:'#2f7d46',olive:'#6b6b3a',teal:'#1d7f80',
+ red:'#c22b2b',maroon:'#6e1f2c',pink:'#e59ab0',purple:'#6b4391',orange:'#e07a2b',yellow:'#ecc846',beige:'#d8c4a0',brown:'#6f4a30',cream:'#f1e6cf',charcoal:'#3d4147',khaki:'#a8966c',mustard:'#c4932b',rust:'#a34a28'};
+let db, items = [], me = {id:'me'}, cur = null, showNew = true, backup = null, gone = false;
+const rgb = h => [1,3,5].map(i => parseInt(h.slice(i, i+2), 16)), hex = a => '#' + a.map(v => Math.round(v).toString(16).padStart(2,'0')).join('');
+const name = h => { const d = c => rgb(c).reduce((s,v,i) => s + (v - rgb(h)[i])**2, 0); return Object.keys(NAMES).sort((a,b) => d(NAMES[a]) - d(NAMES[b]))[0]; };
+let timer; const say = (t, keep) => { ($('dlg').open ? $('dlg') : document.body).append($('msg')); $('msg').textContent = t; $('msg').hidden = !t; clearTimeout(timer); if (!keep) timer = setTimeout(() => $('msg').hidden = true, 4000); };
+const tx = (store, mode, fn) => new Promise((ok, no) => { const t = db.transaction(store, mode), r = fn(t.objectStore(store));
+ t.oncomplete = () => ok(r?.result); t.onerror = t.onabort = () => no(t.error); });
+const put = (s, v) => tx(s, 'readwrite', o => o.put(v)), all = s => tx(s, 'readonly', o => o.getAll()), get = (s, k) => tx(s, 'readonly', o => o.get(k));
+const fail = e => { console.error(e); say(e?.name === 'QuotaExceededError' ? 'Phone storage is full. That was not saved.' : 'That was not saved. Please try again.', true); };
+
+// Photos: shrink on the phone, which also strips location data
+const load = src => new Promise((ok, no) => { const i = new Image(), u = src instanceof Blob ? URL.createObjectURL(src) : src;
+ i.onload = () => { ok(i); if (src instanceof Blob) URL.revokeObjectURL(u); }; i.onerror = () => no(new Error('photo')); i.src = u; });
+const draw = (img, max, c = document.createElement('canvas')) => { const k = Math.min(1, max / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
+ c.width = (img.naturalWidth || img.width) * k; c.height = (img.naturalHeight || img.height) * k; const x = c.getContext('2d', {willReadFrequently:true});
+ x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height); return c; };
+const patch = (c, x, y, w, h) => { const d = c.getContext('2d').getImageData(Math.max(0,x), Math.max(0,y), Math.max(1,w), Math.max(1,h)).data, ch = [[],[],[]];
+ for (let i = 0; i < d.length; i += 4) for (let j = 0; j < 3; j++) ch[j].push(d[i+j]); return hex(ch.map(a => a.sort((p,q) => p-q)[a.length >> 1])); };
+async function pack(file) { const c = draw(await load(file), 1000), t = draw(c, 300);
+ return {pic: c.toDataURL('image/jpeg', .82), thumb: t.toDataURL('image/jpeg', .75), col: patch(t, t.width*.35|0, t.height*.35|0, t.width*.3|0, t.height*.3|0)}; }
+
+function render() {
+ const todo = items.filter(i => !i.type).length, q = $('fText').value.trim().toLowerCase(), ty = $('fType').value, oc = $('fOcc').value;
+ $('count').textContent = items.length ? `${items.length} item${items.length > 1 ? 's' : ''}${me.when ? '' : ' · measurements not added yet'}` : 'Empty rail. Add your first photos.';
+ $('sort').hidden = !todo; $('sort').textContent = `Sort ${todo} new`;
+ const moved = i => i.kg && me.weight && Math.abs(me.weight - i.kg) >= 4;
+ const seen = items.filter(i => (!ty || (ty === 'new' ? !i.type : i.type === ty)) && (!oc || i.occ.includes(oc)) && (!q || `${name(i.col)} ${i.note} ${i.type}`.toLowerCase().includes(q)));
+ $('empty').textContent = !items.length ? 'Lay clothes flat or on a hanger in daylight, one item per photo. You can pick many photos at once.' : seen.length ? '' : 'Nothing matches these filters.';
+ $('grid').innerHTML = seen.map(i => `<button data-id="${esc(i.id)}"><img src="${esc(i.thumb)}" alt="" loading="lazy" decoding="async"><span class="dot" style="background:${esc(i.col)}"></span>${esc(name(i.col))} ${esc((i.type || 'to sort').toLowerCase())}${moved(i) ? '<br><b>Recheck fit</b>' : ''}</button>`).join('');
+ const rail = items.length ? items.slice(0, 24).map(i => i.col) : Array(8).fill('');
+ $('rail').innerHTML = rail.map(c => `<svg viewBox="0 0 60 98"><path d="M30 0v9q8 4 0 9L10 32h40L30 18" fill="none" stroke="#e9cfd5" stroke-width="2"/>
+  <path d="M20 27 5 38l5 15 8-4v45h24V49l8 4 5-15-15-11q-10 9-20 0Z" fill="${esc(c) || 'none'}" stroke="${c ? '#0003' : '#e9cfd5'}" stroke-width="1.5"/></svg>`).join('');
+}
+const opts = (el, list, first) => el.innerHTML = (first ? `<option value="">${first}</option>` : '') + list.map(t => `<option>${t}</option>`).join('');
+opts($('fType'), TYPES, 'All types'); $('fType').add(new Option('To sort', 'new')); opts($('fOcc'), OCC, 'All occasions'); opts($('iType'), TYPES, 'Choose type'); opts($('iFit'), FIT); opts($('iPat'), PAT);
+$('iOcc').innerHTML = OCC.map(o => `<button class="chip" data-o="${o}">${o}</button>`).join('');
+$('body').innerHTML = ME.map(([k,l,o]) => `<label class="f">${l}${o ? `<select id="m-${k}"><option value="">Choose</option>${o.map(v => `<option>${v}</option>`).join('')}</select>` : `<input id="m-${k}" type="number" inputmode="decimal" min="0" max="250" step="0.1">`}</label>`).join('');
+function fillMe() { ME.forEach(([k]) => $('m-'+k).value = me[k] ?? ''); $('tone').innerHTML = me.skin ? `<span class="dot" style="background:${esc(me.skin)}"></span>Saved` : 'Not set';
+ $('last').textContent = me.backed ? `Last backup prepared: ${new Date(me.backed).toLocaleDateString('en-IN', {day:'numeric',month:'short',year:'numeric'})}` : 'No backup made yet.'; palette(); }
+const saveMe = () => put('me', me).then(() => { render(); palette(); }).catch(fail);
+
+async function picture() { const id = cur.id, p = (showNew && await get('pics', id+'-n')) || await get('pics', id+'-o'); if (cur?.id === id) $('big').src = p?.d || cur.thumb;
+ $('flip').hidden = !cur.fresh; $('flip').textContent = showNew ? 'Show original' : 'Show new look'; }
+function open(i) { cur = i; showNew = true; gone = false; $('del').textContent = 'Delete'; $('iType').value = i.type; $('iCol').value = i.col; $('iFit').value = i.fit; $('iPat').value = i.pat || PAT[0]; $('iNote').value = i.note;
+ document.querySelectorAll('#iOcc button').forEach(b => b.setAttribute('aria-pressed', i.occ.includes(b.dataset.o))); $('big').src = i.thumb;
+ $('next').textContent = items.some(x => !x.type && x !== i) ? 'Save and next' : 'Done'; if (!$('dlg').open) $('dlg').showModal(); picture().catch(fail); }
+const keep = () => { if (me.weight) cur.kg ??= +me.weight; return put('items', cur).then(render).catch(fail); };
+
+$('add').onchange = async e => { const files = [...e.target.files]; let bad = 0, n = 0;
+ for (const f of files) { say(`Adding ${++n} of ${files.length}…`, true);
+  try { const p = await pack(f), id = crypto.randomUUID(); await put('pics', {id: id+'-o', d: p.pic});
+   const it = {id, thumb: p.thumb, col: p.col, type: '', occ: [], fit: FIT[0], note: '', at: Date.now()}; await put('items', it); items.unshift(it);
+  } catch (x) { console.error(x); bad++; if (x?.name === 'QuotaExceededError') { fail(x); break; } } }
+ e.target.value = ''; render(); say(bad ? `${files.length - bad} added. ${bad} could not be read or saved.` : `${files.length} added. Tap "Sort" to tag them.`, bad > 0); };
+$('fresh').onchange = async e => { const f = e.target.files[0], i = cur; e.target.value = ''; if (!f || !i) return;
+ try { const p = await pack(f); await put('pics', {id: i.id+'-n', d: p.pic}); i.thumb = p.thumb; i.fresh = true; await put('items', i); render(); if (cur === i) { showNew = true; await picture(); } } catch (x) { fail(x); } };
+$('grid').onclick = e => { const b = e.target.closest('[data-id]'); if (b) open(items.find(i => i.id === b.dataset.id)); };
+$('sort').onclick = () => open(items.find(i => !i.type)); $('flip').onclick = () => { showNew = !showNew; picture().catch(fail); };
+$('iType').onchange = e => { cur.type = e.target.value; keep(); }; $('iCol').onchange = e => { cur.col = e.target.value; keep(); };
+$('iFit').onchange = e => { cur.fit = e.target.value; cur.kg = +me.weight || undefined; keep(); }; $('iPat').onchange = e => { cur.pat = e.target.value; keep(); }; $('iNote').oninput = e => { cur.note = e.target.value; keep(); };
+$('iOcc').onclick = e => { const o = e.target.dataset.o; if (!o) return; cur.occ = cur.occ.includes(o) ? cur.occ.filter(x => x !== o) : [...cur.occ, o]; e.target.setAttribute('aria-pressed', cur.occ.includes(o)); keep(); };
+$('next').onclick = () => { const n = items.find(i => !i.type && i !== cur); if (n && $('next').textContent !== 'Done') open(n); else $('dlg').close(); };
+$('del').onclick = async () => { if (!gone) { gone = true; $('del').textContent = 'Tap again to delete'; return; }
+ try { const id = cur.id; await tx('items', 'readwrite', o => o.delete(id)); await tx('pics', 'readwrite', o => { o.delete(id+'-o'); o.delete(id+'-n'); }); items = items.filter(i => i.id !== id); $('dlg').close(); render(); } catch (x) { fail(x); } };
+$('dlg').onclose = () => document.body.append($('msg')); $('dlg').onclick = e => { if (e.target === $('dlg')) $('dlg').close(); };
+['fType','fOcc'].forEach(i => $(i).onchange = render); $('fText').oninput = render;
+$('body').oninput = e => { me[e.target.id.slice(2)] = e.target.value; me.when = Date.now(); saveMe(); };
+$('selfie').onchange = async e => { try { draw(await load(e.target.files[0]), 900, $('face')); $('face').hidden = false; say('Now tap your cheek.'); } catch { say('That photo could not be read.'); } e.target.value = ''; };
+$('face').onclick = e => { const c = $('face'), k = c.width / c.clientWidth; me.skin = patch(c, e.offsetX*k-9|0, e.offsetY*k-9|0, 18, 18); saveMe(); fillMe(); say('Skin tone saved. Tap again to change it.'); };
+document.querySelector('nav').onclick = e => { const p = e.target.dataset.p; if (!p) return; document.querySelectorAll('nav button').forEach(b => b === e.target ? b.setAttribute('aria-current','page') : b.removeAttribute('aria-current'));
+ ['clothes','wear','me','backup'].forEach(x => $('p-'+x).hidden = x !== p); if (p === 'wear') wear(); scrollTo(0, 0); };
+
+// Style rules. Skin depth uses measured averages from Indian adults (PMC11614129); colours pool Indian stylists' advice. Guidance, not science.
+const TOPS = ['Shirt','T-shirt','Kurta'], LOWS = ['Trousers','Jeans','Veshti','Shorts'], w = t => t.split(' ').map(x => x.replace('_',' '));
+const TONE = {Warm:[w('rust mustard red green beige cream olive'), w('black')], Cool:[w('blue green purple pink maroon'), w('mustard orange')]};
+const DEPTH = {Light:[w('light_blue purple navy'), w('cream')], Medium:[w('navy maroon olive cream light_blue'), []], Deep:[w('white cream light_blue pink mustard'), w('brown grey')]};
+const PAIR = {white:w('navy charcoal black beige olive khaki grey'), cream:w('brown navy olive khaki'), 'light blue':w('navy charcoal grey beige khaki'), navy:w('beige khaki grey cream'),
+ pink:w('navy charcoal grey'), black:w('grey charcoal beige white'), maroon:w('navy charcoal grey beige'), olive:w('beige khaki brown navy'), mustard:w('navy charcoal black'),
+ blue:w('grey charcoal beige khaki navy'), green:w('beige khaki navy charcoal'), teal:w('beige khaki navy charcoal'), purple:w('grey charcoal navy'), red:w('navy charcoal grey'),
+ rust:w('navy beige charcoal'), orange:w('navy charcoal'), yellow:w('navy charcoal'), brown:w('beige cream navy khaki'), grey:w('navy black charcoal'), beige:w('navy brown olive charcoal'),
+ charcoal:w('grey beige khaki'), khaki:w('navy brown')};
+const CLASH = {white:w('cream'), cream:w('white'), pink:w('red orange maroon'), black:w('brown'), maroon:w('brown green red'), mustard:w('blue green')};
+const lab = h => { const [r,g,b] = rgb(h).map(v => (v /= 255) > .04045 ? ((v+.055)/1.055)**2.4 : v/12.92), f = t => t > .008856 ? Math.cbrt(t) : 7.787*t + 16/116;
+ const x = f((.4124*r+.3576*g+.1805*b)/.9505), y = f(.2126*r+.7152*g+.0722*b), z = f((.0193*r+.1192*g+.9505*b)/1.089); return [116*y-16, 500*(x-y), 200*(y-z)]; };
+const gap = (a, b) => Math.hypot(...lab(a).map((v,i) => v - lab(b)[i]));
+function depth() { if (DEPTH[me.depth]) return me.depth; if (!me.skin) return ''; const [L,,b] = lab(me.skin), ita = Math.atan2(L-50, b)*180/Math.PI; return ita > 19.5 ? 'Light' : ita > -21.4 ? 'Medium' : 'Deep'; }
+function face(c, h = NAMES[c]) { let n = 0; for (const t of [TONE[me.under], DEPTH[depth()]]) if (t) n += t[0].includes(c) ? 2 : t[1].includes(c) ? -2 : 0;
+ if (me.eye === 'Dark brown' && w('maroon red rust orange').includes(c)) n++; if (me.skin && gap(h, me.skin) < 16) n -= 3; return n; }
+const pair = (a, b) => a === b || CLASH[a]?.includes(b) ? -5 : PAIR[a]?.includes(b) ? 4 : Math.abs(lab(NAMES[a])[0] - lab(NAMES[b])[0]) > 35 ? 1 : 0;
+const sw = c => `<span class="dot" style="background:${NAMES[c]}"></span>${c}`;
+function palette() { const d = depth(), r = Object.keys(NAMES).map(c => [c, face(c)]).sort((a,b) => b[1] - a[1]), ls = f => r.filter(f).map(x => sw(x[0])).join(', ') || 'none';
+ $('palette').innerHTML = d || TONE[me.under] ? `<p><b>Skin depth: ${(d || 'not set').toLowerCase()}. Undertone: ${esc((me.under || 'Not sure').toLowerCase())}.</b><br>Near your face: ${ls(x => x[1] > 1)}.<br>Better as trousers: ${ls(x => x[1] < 0)}.</p>` : ''; }
+function body() { const c = +me.chest, v = +me.waist, h = +me.height, t = []; if (c && v) t.push(c - v < 10 ? 'full' : c - v > 18 ? 'vee' : 'even'); if (h && h < 170) t.push('short'); return t; }
+let occ = 'Formal', shown = [];
+function wear() { const B = body(), mine = i => i.type && i.occ.includes(occ), fit = i => i.fit === 'Fits well', day = i => i.worn ? (Date.now() - i.worn) / 864e5 : 99;
+ $('wOcc').innerHTML = OCC.map(o => `<button class="chip" data-o="${o}" aria-pressed="${o === occ}">${o}</button>`).join('');
+ const T = items.filter(i => mine(i) && TOPS.includes(i.type)), L = items.filter(i => mine(i) && LOWS.includes(i.type)), out = [];
+ for (const a of T.filter(fit)) for (const b of L.filter(fit)) { if ((b.type === 'Veshti' && a.type === 'T-shirt') || (b.type === 'Shorts' && a.type !== 'T-shirt' && occ !== 'Casual')) continue;
+  const ca = name(a.col), cb = name(b.col), f = face(ca, a.col), p = pair(ca, cb), pa = a.pat || 'Plain', pb = b.pat || 'Plain', far = Math.abs(lab(a.col)[0] - lab(b.col)[0]), why = []; let n = f + p*1.5;
+  if (p === 4) why.push(`${ca} with ${cb} is a dependable pairing`); else if (p < 0) why.push(`${ca} with ${cb} is a weak pairing, but it is what you have`);
+  if (f > 1) why.push(`${ca} suits your skin tone settings`); else if (f < 0) why.push(`${ca} is not your best colour near the face`);
+  n += {Plain:2, 'Large checks':1, 'Small checks':-2}[pa] ?? 0; if (pa !== 'Plain' && pb !== 'Plain') { n -= 5; why.push('two patterns together look busy'); }
+  if (B.includes('full')) { if (lab(a.col)[0] < 45) { n++; why.push('a darker top is slimming on your build'); } if (pa === 'Large checks') n -= 2; if (pa === 'Stripes') n++; }
+  if (B.includes('short') && far < 35 && p >= 0) { n++; why.push('top and trousers close in depth make you look taller'); }
+  if (Math.min(day(a), day(b)*2) < 7) { n -= 4; why.push('worn recently'); } out.push({a, b, n, why}); }
+ out.sort((x,y) => y.n - x.n); shown = []; for (const o of out) if (shown.length < 3 && !shown.some(s => s.a === o.a) && shown.filter(s => s.b === o.b).length < 2) shown.push(o);
+ const extra = t => items.filter(i => mine(i) && i.type === t && fit(i));
+ shown.forEach(o => { const cb = name(o.b.col); o.x = [occ === 'Formal' || occ === 'Function' ? extra('Blazer').find(i => gap(i.col, o.a.col) > 20) : null, extra('Shoes').sort((x,y) => (name(x.col) === cb) - (name(y.col) === cb))[0]].filter(Boolean); });
+ const no = T.concat(L).filter(i => !fit(i)).length; $('wNote').textContent = (!T.length || !L.length ? `Tag at least one top and one pair of trousers as ${occ} to get outfits.` : shown.length ? '' : 'Nothing that fits well can be matched yet.') + (no ? ` ${no} left out because the fit is tight or loose.` : '');
+ $('fits').innerHTML = shown.map((o,i) => `<div class="outfit"><div>${[o.a, o.b, ...o.x].map(k => `<img src="${esc(k.thumb)}" alt="${esc(name(k.col) + ' ' + k.type)}">`).join('')}</div><ul>${o.why.map(y => `<li>${esc(y[0].toUpperCase() + y.slice(1))}</li>`).join('')}</ul><button class="go" data-w="${i}">Wearing this today</button></div>`).join('');
+ const dress = {Formal:['formal shirt','formal trousers'], 'Smart casual':['casual shirt','chinos'], Function:['kurta','churidar'], Casual:['t-shirt','jeans']}[occ];
+ const C = [w(occ === 'Formal' ? 'white light_blue pink cream navy grey maroon' : 'white light_blue navy olive maroon rust mustard teal green pink grey blue cream'), w('navy charcoal grey beige khaki black olive')];
+ const need = !dress ? [] : [[C[0], T, L, 3, (c,o) => pair(c, o), c => face(c)], [C[1], L, T, 2, (c,o) => pair(o, c), () => 0]].flatMap(([cs, own, other, max, p, f], k) => cs.filter(c => !own.some(i => name(i.col) === c))
+  .map(c => ({c, k, n: new Set(other.filter(i => p(c, name(i.col)) === 4)).size, f: f(c)})).filter(x => x.n && x.f >= 0).sort((x,y) => y.n + y.f - x.n - x.f).slice(0, max));
+ const size = [['collar','neck'],['chest','chest'],['waist','waist'],['inside leg','inseam']].filter(([,k]) => +me[k]).map(([l,k]) => `${l} ${me[k]} cm (${(me[k]/2.54).toFixed(1)} in)`).join(', ');
+ $('buy').innerHTML = need.length ? '<ul>' + need.map(x => { const q = `men plain ${x.c} ${dress[x.k]}`, u = encodeURIComponent(q); return `<li>${sw(x.c)} ${dress[x.k]}: goes with ${x.n} of your ${x.k ? 'tops' : 'trousers'}<br><a href="https://www.amazon.in/s?k=${u}" target="_blank" rel="noopener">Amazon</a><a href="https://www.ajio.com/search/?text=${u}" target="_blank" rel="noopener">Ajio</a><a href="https://www.myntra.com/${q.replace(/ /g,'-')}" target="_blank" rel="noopener">Myntra</a></li>`; }).join('') + `</ul><p class="hint">${size ? 'For size charts, your body measures ' + size + '.' : 'Add your measurements in Me to see them here for size charts.'}</p>` : `<p>${dress && T.length && L.length ? 'No clear gap here. Save your money.' : 'No suggestions here yet.'}</p>`;
+}
+$('wOcc').onclick = e => { if (e.target.dataset.o) { occ = e.target.dataset.o; wear(); } };
+$('fits').onclick = async e => { const o = shown[e.target.dataset.w]; if (!o) return; try { for (const i of [o.a, o.b, ...o.x]) { i.worn = Date.now(); await put('items', i); } say('Noted. These will rest for a few days.'); wear(); } catch (x) { fail(x); } };
+
+// Backup: one line per record, so 250 items never sit in one giant string
+$('prep').onclick = async () => { say('Preparing…', true); try { const L = ['{"wardrobe":1}\n', JSON.stringify({s:'me', v:me})+'\n'];
+ for (const i of items) { L.push(JSON.stringify({s:'items', v:i})+'\n'); for (const k of ['-o','-n']) { const p = await get('pics', i.id+k); if (p) L.push(new Blob([JSON.stringify({s:'pics', v:p})+'\n'])); } }
+ const d = new Date(), day = [d.getFullYear(), d.getMonth()+1, d.getDate()].map(n => String(n).padStart(2,'0')).join('-');
+ backup = new File(L, `wardrobe-backup-${day}.txt`, {type:'text/plain'}); $('save').hidden = false; say(`Ready: ${(backup.size/1048576).toFixed(1)} MB. Now tap step 2.`); } catch (x) { fail(x); } };
+$('save').onclick = async () => { try { const dl = window.claude ? await claude.use('downloads') : null;
+ if (dl) await dl.save({filename: backup.name, data: backup}); else if (navigator.canShare?.({files:[backup]})) await navigator.share({files:[backup]});
+ else { const a = document.createElement('a'); a.href = URL.createObjectURL(backup); a.download = backup.name; a.click(); }
+ me.backed = Date.now(); await saveMe(); fillMe(); say('Backup handed to your phone. Check that it is in iCloud Drive.'); } catch (x) { console.error(x); say('Backup was not saved.', true); } };
+$('restore').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; say('Restoring…', true);
+ try { const R = (await f.text()).split('\n').filter(Boolean).map(l => JSON.parse(l)); if (!R.shift()?.wardrobe) throw new Error('not a backup');
+ const img = s => /^data:image\/(jpeg|png|webp);base64,[\w+/=]+$/.test(s), ok = r => r.v?.id && (r.s === 'me' || (r.s === 'pics' && img(r.v.d)) || (r.s === 'items' && img(r.v.thumb) && /^#[\da-f]{6}$/i.test(r.v.col) && Array.isArray(r.v.occ)));
+ if (!R.every(ok)) throw new Error('damaged'); for (const r of R) await put(r.s, r.v); await read(); say('Restored.'); } catch (x) { console.error(x); say('That file is not a readable wardrobe backup.', true); } };
+
+async function read() { items = (await all('items')).sort((a,b) => b.at - a.at);
+ for (const i of items) if (i.occ.includes('Office')) { i.occ = i.occ.map(o => o === 'Office' ? 'Formal' : o); await put('items', i); }
+ me = await get('me', 'me') || {id:'me'}; fillMe(); render(); }
+const rq = indexedDB.open('wardrobe', 1); rq.onupgradeneeded = () => ['items','pics','me'].forEach(s => rq.result.createObjectStore(s, {keyPath:'id'}));
+rq.onsuccess = () => { db = rq.result; navigator.storage?.persist?.().catch(() => {}); read().catch(fail); };
+rq.onerror = () => say('This browser is blocking storage, so nothing can be saved here. Turn off private browsing.', true);
+}</script></body></html>
