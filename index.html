@@ -37,6 +37,7 @@ dialog::backdrop{background:#0009}#big{width:100%;max-height:44dvh;object-fit:co
 <header><h1>My wardrobe</h1><p id="count">Loading…</p><div id="rail" aria-hidden="true"></div></header>
 <main>
 <section id="p-clothes">
+ <p id="where" class="outfit" hidden></p>
  <div class="row"><label class="btn go">Add photos<input type="file" id="add" accept="image/*" multiple></label><button id="sort" hidden></button></div>
  <div class="row"><select id="fType" aria-label="Type"></select><select id="fOcc" aria-label="Occasion"></select><input id="fText" type="search" placeholder="Search colour or note" aria-label="Search"></div>
  <p id="empty" class="hint"></p><div id="grid"></div>
@@ -56,7 +57,7 @@ dialog::backdrop{background:#0009}#big{width:100%;max-height:44dvh;object-fit:co
 </section>
 <section id="p-backup" hidden>
  <h2>Backup</h2><p>Your clothes live only on this phone. Save a backup after every big update, and pick iCloud Drive when the phone asks where.</p>
- <p class="hint" id="last"></p>
+ <p class="hint" id="last"></p><p class="hint" id="copy"></p>
  <div class="row"><button id="prep" class="go">1. Prepare backup</button><button id="save" class="go" hidden>2. Save the file</button>
  <label class="btn">Restore from a file<input type="file" id="restore" accept=".txt,text/plain"></label></div>
  <p class="hint">The file holds your photos and measurements and is not locked with a password. Restoring adds to what is here and replaces matching items.</p>
@@ -98,7 +99,14 @@ const patch = (c, x, y, w, h) => { const d = c.getContext('2d').getImageData(Mat
 async function pack(file) { const c = draw(await load(file), 1000), t = draw(c, 300);
  return {pic: c.toDataURL('image/jpeg', .82), thumb: t.toDataURL('image/jpeg', .75), col: patch(t, t.width*.35|0, t.height*.35|0, t.width*.3|0, t.height*.3|0)}; }
 
-function render() {
+// iPhone keeps Safari's data apart from the Home Screen icon's, so say which copy is open
+const icon = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches, tab = 'standalone' in navigator && !icon && !window.claude;
+function where() { const n = `${items.length} item${items.length === 1 ? '' : 's'}`; $('where').hidden = !tab;
+ $('where').textContent = items.length ? `You are in Safari. The ${n} here will not show in the Home Screen app. To move them, save a file in Backup here, then restore it in the app.`
+  : 'You are in Safari. Do not add clothes here. Tap Share, then Add to Home Screen, and add them after opening the app from that icon.';
+ $('copy').textContent = `This copy: ${icon ? 'Home Screen app' : tab ? 'Safari' : 'browser'}, ${n} saved.`; }
+
+function render() { where();
  const todo = items.filter(i => !i.type).length, q = $('fText').value.trim().toLowerCase(), ty = $('fType').value, oc = $('fOcc').value;
  $('count').textContent = items.length ? `${items.length} item${items.length > 1 ? 's' : ''}${me.when ? '' : ' · measurements not added yet'}` : 'Empty rail. Add your first photos.';
  $('sort').hidden = !todo; $('sort').textContent = `Sort ${todo} new`;
@@ -130,7 +138,7 @@ $('add').onchange = async e => { const files = [...e.target.files]; let bad = 0,
   try { const p = await pack(f), id = crypto.randomUUID(); await put('pics', {id: id+'-o', d: p.pic});
    const it = {id, thumb: p.thumb, col: p.col, type: '', occ: [], fit: FIT[0], note: '', at: Date.now()}; await put('items', it); items.unshift(it);
   } catch (x) { console.error(x); bad++; if (x?.name === 'QuotaExceededError') { fail(x); break; } } }
- e.target.value = ''; render(); say(bad ? `${files.length - bad} added. ${bad} could not be read or saved.` : `${files.length} added. Tap "Sort" to tag them.`, bad > 0); };
+ e.target.value = ''; await read().catch(fail); say(bad ? `${files.length - bad} added. ${bad} could not be read or saved.` : `${files.length} added, ${items.length} now saved on this phone. Tap "Sort" to tag them.`, bad > 0); };
 $('fresh').onchange = async e => { const f = e.target.files[0], i = cur; e.target.value = ''; if (!f || !i) return;
  try { const p = await pack(f); await put('pics', {id: i.id+'-n', d: p.pic}); i.thumb = p.thumb; i.fresh = true; await put('items', i); render(); if (cur === i) { showNew = true; await picture(); } } catch (x) { fail(x); } };
 $('grid').onclick = e => { const b = e.target.closest('[data-id]'); if (b) open(items.find(i => i.id === b.dataset.id)); };
